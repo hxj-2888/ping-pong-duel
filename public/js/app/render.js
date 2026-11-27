@@ -1526,7 +1526,7 @@
     view.cam = cam;
     view.side = s;
     view.fp = true;
-    view.noCrowd = true;   // 观众席缓存 key 不含相机朝向，第一人称先关观众
+    // 第一人称使用宽画布 GPU 视差缓存，保留设置面板的 noCrowd/低画质/联机策略，不再强制关闭观众
     view.noPlate = true;   // 底板按主视口标定，第一人称强制程序化场景
     view.plateFlip = false;
     // 己方发球时，世界层的持球由视图模型画在自己拍面上；隐藏世界层那颗，避免一球两画

@@ -1779,7 +1779,7 @@ body[data-icon-style="alt"] .settings-btn svg { width: 20px; height: 20px; displ
   100% { transform: rotate(-90deg); }
 }
 @media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
-  .rotate-mask { display: flex; }
+  .rotate-mask { display: none; } /* 网页版解绑强制竖屏遮罩，利于宣传预览与开玩；APK 仍由 AndroidManifest 锁横屏 */
 }
 
 /* 手机端（竖屏临时压缩；全面横屏化与旋转遮罩在 P1 后续批次） */

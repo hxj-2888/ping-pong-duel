@@ -299,20 +299,45 @@
     if (!benchList) benchList = benchLayout();
     const basis = { f: v3(0, 0, 1), u: v3(0, 1, 0), s: v3(1, 0, 0) };
     for (const b of benchList) {
+      let cx = b.x, hx = b.lenX / 2;
+      let cz = b.z, hz = b.lenZ / 2;
+      // 长椅在跨过相机所在平面时，近端顶点会落在相机背后导致 box()/poly() 整根丢弃；
+      // 按相机朝向在对应主轴做近平面裁剪，确保第一人称与第三人称（含看台侧视角）可见段全部绘制
+      if (b.axis === 'z' && cam && cam.eye && cam.fwd) {
+        let z0 = b.z - hz, z1 = b.z + hz;
+        if (cam.fwd.z > 0.1) z0 = Math.max(z0, cam.eye.z + 0.35);
+        else if (cam.fwd.z < -0.1) z1 = Math.min(z1, cam.eye.z - 0.35);
+        if (z1 - z0 <= 0.1) continue;
+        cz = (z0 + z1) / 2;
+        hz = (z1 - z0) / 2;
+      } else if (b.axis === 'x' && cam && cam.eye && cam.fwd) {
+        let x0 = b.x - hx, x1 = b.x + hx;
+        if (cam.fwd.x > 0.1) x0 = Math.max(x0, cam.eye.x + 0.35);
+        else if (cam.fwd.x < -0.1) x1 = Math.min(x1, cam.eye.x - 0.35);
+        if (x1 - x0 <= 0.1) continue;
+        cx = (x0 + x1) / 2;
+        hx = (x1 - x0) / 2;
+      }
       // 座面（高 0.2m）
-      box(ctx, cam, v3(b.x, b.y + 0.10, b.z), b.lenX / 2, 0.10, b.lenZ / 2, basis, '#67809f');
+      box(ctx, cam, v3(cx, b.y + 0.10, cz), hx, 0.10, hz, basis, '#67809f');
       // 靠背（竖向板，高于观众下半身，从人群中清晰露出）
       if (b.axis === 'z') {
-        box(ctx, cam, v3(b.x + Math.sign(b.x) * 0.24, b.y + 0.17, b.z), 0.035, 0.17, b.lenZ / 2, basis, '#6b85a7');
+        box(ctx, cam, v3(cx + Math.sign(b.x) * 0.24, b.y + 0.17, cz), 0.035, 0.17, hz, basis, '#6b85a7');
+        // 面向球场的内侧前脸提亮，与端看台保持一致的清晰度
+        const fx = cx - Math.sign(b.x) * hx;
+        poly(ctx, cam, [
+          v3(fx, b.y, cz - hz), v3(fx, b.y, cz + hz),
+          v3(fx, b.y + 0.34, cz + hz), v3(fx, b.y + 0.34, cz - hz),
+        ], '#8fa9c8', null);
       } else {
-        box(ctx, cam, v3(b.x, b.y + 0.17, b.z + Math.sign(b.z) * 0.24), b.lenX / 2, 0.17, 0.035, basis, '#6b85a7');
+        box(ctx, cam, v3(cx, b.y + 0.17, cz + Math.sign(b.z) * 0.24), hx, 0.17, 0.035, basis, '#6b85a7');
       }
       // 面向镜头的前脸提亮（端看台：正对面/远端的座椅清晰可见）
       if (b.axis === 'x') {
-        const fz = b.z + Math.sign(cam.eye.z || 1) * (b.lenZ / 2);
+        const fz = cz + Math.sign(cam.eye.z || 1) * hz;
         poly(ctx, cam, [
-          v3(b.x - b.lenX / 2, b.y, fz), v3(b.x + b.lenX / 2, b.y, fz),
-          v3(b.x + b.lenX / 2, b.y + 0.34, fz), v3(b.x - b.lenX / 2, b.y + 0.34, fz),
+          v3(cx - hx, b.y, fz), v3(cx + hx, b.y, fz),
+          v3(cx + hx, b.y + 0.34, fz), v3(cx - hx, b.y + 0.34, fz),
         ], '#8fa9c8', null);
       }
     }
@@ -880,7 +905,10 @@
   /* 欢呼动画刷入动画层的频率（Hz）。
      观众墙加密后单次烘焙 ~7ms，30Hz 下每两帧就要吃掉一帧的 2/3；24Hz 仍能看清挥舞，
      实测 0.62 密度下烘焙 ~7ms，60fps 预算 16.7ms 仍够用，故保持 30Hz（动画更顺）。 */
+  // 欢呼动画刷入动画层的频率（Hz）。
   const CROWD_ANIM_HZ = 30;
+  // 第一人称宽画布倍率：左右预留足够余量，移动/转头时仅做 GPU drawImage 视差平移，零重建
+  const FP_WIDE_SCALE = 1.75;
   // 静态/动画离屏缓存：按 viewSide（分屏两侧队色相反）分键——本地双人两视口各自缓存，
   // 避免 A 视口重建后 B 视口 key 不同又踢掉重建，导致每帧全量重画 376 人观众席（帧率抖动）。
   // 每个 entry 懒创建（先静态层后动画层，保持 createElement 顺序，兼容测试桩 canvas 序号）。
@@ -964,7 +992,7 @@
     }
   }
 
-  function drawFloor(ctx, cam, vw, vh, time, viewSide, fan, low, density, noCrowd, teamFixed, cacheTag) {
+  function drawFloor(ctx, cam, vw, vh, time, viewSide, fan, low, density, noCrowd, teamFixed, cacheTag, realCam) {
     /* 布局缓存：密度或「相机侧」变化才重建。
        相机侧很关键——端看台只生成在镜头对面那一侧，换边（本地双人 P2 视口）必须重建，
        否则 P2 会看到"背对镜头"的那排（竖屏下会糊在球台前面）。 */
@@ -981,12 +1009,21 @@
     // 动画层按 30Hz 烘焙叠加，帧间隔内只 blit（背景/看台分层绘制，观众任一时刻只在一层，无需每帧重画）
     if (crowdCacheSupported()) {
       const backing = (ctx.canvas && ctx.canvas.width) || 0;
+      const isFpWide = cacheTag === 'fp' && !(low || noCrowd) && !!realCam;
+      const cacheW = isFpWide ? Math.ceil(vw * FP_WIDE_SCALE) : vw;
+      let cacheCam = cam;
+      if (isFpWide) {
+        cacheCam = new Camera();
+        cacheCam.set(cam.eye, cam.look, cacheW / 2, cam.cy, cam.f);
+      }
       // crowdMode：观众画在哪一层——off=无观众（低画质/联机）；static=静止层（rest 观众）；
       // anim=动画层（动画期静态层只留地板+看台，防止与动画层叠影出"复制体"）。
       // 并入静态层缓存 key：模式切换自动触发重建（动画开始/结束各重建一次静态层）。
       const anim = crowdAnimActive(fan);
       const crowdMode = (low || noCrowd) ? 'off' : (anim ? 'anim' : 'static');
-      const key = `${viewSide}:${vx}:${Math.round(cam.eye.x / CROWD_CAM_BUCKET)}:${vw}:${vh}:${backing}:${crowdMode}:${LIGHTING.world ? 1 : 0}${LIGHTING.overlay ? 1 : 0}:${cacheTag || ''}:`;
+      const camBucket = isFpWide ? 'fpwide' : Math.round(cam.eye.x / CROWD_CAM_BUCKET);
+      const keyVx = isFpWide ? 0 : vx;
+      const key = `${viewSide}:${keyVx}:${camBucket}:${cacheW}:${vh}:${backing}:${crowdMode}:${LIGHTING.world ? 1 : 0}${LIGHTING.overlay ? 1 : 0}:${cacheTag || ''}:`;
       // 按 viewSide 取/建本视口的静态+动画缓存（本地双人两视口互不踢缓存）
       let entry = crowdCaches[viewSide];
       if (!entry) {
@@ -1021,7 +1058,7 @@
       // 全部观众由动画层绘制——动画层必须在 fan 非零时烘焙，否则观众消失（"一欢呼人少一半"）
       if (st.key !== key) {
         st.key = key;
-        rebuildCrowdCache(entry, cam, vw, vh, viewSide, ctx, crowdMode === 'static', density, teamFixed);
+        rebuildCrowdCache(entry, cacheCam, cacheW, vh, viewSide, ctx, crowdMode === 'static', density, teamFixed);
       }
       // 动画层：相机 key 变化、动画开始、动画中 30Hz 烘焙（浮点容差 1e-6 稳定节奏）
       if (anim) {
@@ -1031,7 +1068,7 @@
           an.key = key;
           an.active = true;
           an.animT = time;
-          rebuildAnimCache(entry, cam, vw, vh, viewSide, ctx, time, fan, teamFixed);
+          rebuildAnimCache(entry, cacheCam, cacheW, vh, viewSide, ctx, time, fan, teamFixed);
         }
       } else if (an.active) {
         // 动画结束：停止叠加动画层；静态层 key 已切回 'static' → 本帧已重建回 rest 观众（单份，无叠影）
@@ -1039,16 +1076,40 @@
         an.animT = null;
         an.key = key;
       }
-      ctx.drawImage(st.canvas, vx, 0, vw, vh);
-      if (an.active) ctx.drawImage(an.canvas, vx, 0, vw, vh);
+      if (isFpWide) {
+        // 第一人称宽画布 GPU 视差裁切：对齐对侧端线看台中心，移动/转头零重绘
+        const refPt = v3(0, 0.76, zs > 0 ? -6.35 : 6.35);
+        const qReal = realCam.project(refPt);
+        const qBase = cacheCam.project(refPt);
+        const srcX = (qReal && qBase)
+          ? clamp(qBase.x - (qReal.x - vx), 0, Math.max(0, cacheW - vw))
+          : Math.max(0, (cacheW - vw) / 2);
+        const stScale = st.canvas.width / Math.max(1, cacheW);
+        ctx.drawImage(st.canvas, srcX * stScale, 0, vw * stScale, st.canvas.height, vx, 0, vw, vh);
+        if (an.active) {
+          const anScale = an.canvas.width / Math.max(1, cacheW);
+          ctx.drawImage(an.canvas, srcX * anScale, 0, vw * anScale, an.canvas.height, vx, 0, vw, vh);
+        }
+        // 第一人称护眼远景压暗：仅压低上方看台区域亮度，确保白球飞过观众背景时保持高对比度
+        const g = ctx.createLinearGradient(0, 0, 0, vh * 0.62);
+        g.addColorStop(0, 'rgba(6,12,24,0.30)');
+        g.addColorStop(0.65, 'rgba(6,12,24,0.18)');
+        g.addColorStop(1, 'rgba(6,12,24,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(vx, 0, vw, vh * 0.62);
+      } else {
+        ctx.drawImage(st.canvas, vx, 0, vw, vh);
+        if (an.active) ctx.drawImage(an.canvas, vx, 0, vw, vh);
+      }
     } else {
-      if (low || noCrowd) { drawFloorBg(ctx, cam, vw, vh); if (LIGHTING.world) { drawLighting(ctx, cam, vw, vh, 'world'); drawStandWash(ctx, cam, vw, vh); } return; }
-      drawFloorBg(ctx, cam, vw, vh);
-      drawBenches(ctx, cam); // 先画座位（观众坐在其上）
-      if (LIGHTING.world) drawLighting(ctx, cam, vw, vh, 'world');
-      if (LIGHTING.world) drawStandWash(ctx, cam, vw, vh);
+      const drawCam = (cacheTag === 'fp' && realCam) ? realCam : cam;
+      if (low || noCrowd) { drawFloorBg(ctx, drawCam, vw, vh); if (LIGHTING.world) { drawLighting(ctx, drawCam, vw, vh, 'world'); drawStandWash(ctx, drawCam, vw, vh); } return; }
+      drawFloorBg(ctx, drawCam, vw, vh);
+      drawBenches(ctx, drawCam); // 先画座位（观众坐在其上）
+      if (LIGHTING.world) drawLighting(ctx, drawCam, vw, vh, 'world');
+      if (LIGHTING.world) drawStandWash(ctx, drawCam, vw, vh);
       /* 〔2026-10-23 忠于原图〕与缓存路径一致：观众画在压暗层之后（自发光光海） */
-      drawCrowd(ctx, cam, time, viewSide, fan, density, teamFixed);
+      drawCrowd(ctx, drawCam, time, viewSide, fan, density, teamFixed);
     }
   }
 
@@ -1697,10 +1758,10 @@
        贴图没就绪时自动退回原来的程序化场景（保证任何情况下都有画面）。 */
     const usePlate = plateReady() && !view.noPlate;
     if (!usePlate) {
-      // 第一人称：地板/灯光用固定站位的 floorCam（相机 x 不跟球员），
-      // 否则观众席缓存 key 里的 eye.x 桶会随横移每 0.06m 重建一次地板（实测 16.7→18.9ms/帧）
+      // 第一人称：地板/灯光/观众用固定站位 floorCam 烘焙宽画布，再按 view.cam 做 GPU 视差裁切，
+      // 避免相机每帧微动打掉缓存，同时保持完整透视与动作流畅
       const floorCam = view.floorCam || cam;
-      drawFloor(ctx, floorCam, vw, vh, time, view.side, view.fan, low, view.density, view.noCrowd, view.teamFixed, view.fp ? 'fp' : '');
+      drawFloor(ctx, floorCam, vw, vh, time, view.side, view.fan, low, view.density, view.noCrowd, view.teamFixed, view.fp ? 'fp' : '', view.fp ? cam : null);
     }
     drawPlayerShadows(ctx, cam, view.players);
 
