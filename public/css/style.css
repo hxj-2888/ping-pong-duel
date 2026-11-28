@@ -1823,59 +1823,22 @@ body[data-icon-style="alt"] .settings-btn svg { width: 20px; height: 20px; displ
   .home-hint { bottom: calc(max(2.2vh, 14px) + 144px); font-size: 12px; padding: 7px 12px; }
 }
 
-/* 手机横屏（短高度视口，如 844×390 / 740×360）：全舞台紧凑缩放，防止铭牌/哨子/提示/HUD 上下互压或裁切 */
-@media (orientation: landscape) and (max-height: 540px) {
-  .home-chip {
-    top: 8px;
-    left: calc(env(safe-area-inset-left, 0px) + 12px);
-    padding: 4px 10px;
-    font-size: 11px;
-  }
-  .home-side {
-    top: 52%;
-    gap: 6px;
-    width: clamp(128px, 21vw, 174px);
-    max-height: calc(100dvh - 50px);
-    overflow-y: auto;
-  }
-  .home-side.left { left: calc(env(safe-area-inset-left, 0px) + 10px); }
-  .home-side.right { right: calc(env(safe-area-inset-right, 0px) + 10px); }
-  .plate {
-    padding: 6px 14px 6px 10px;
-    gap: 7px;
-  }
-  .home-side.right .plate { padding: 6px 10px 6px 14px; }
-  .home-side.right .plate.door { padding-top: 9px; padding-bottom: 9px; }
-  .plate svg { width: 18px; height: 18px; }
-  .home-side.right .plate.door svg { width: 22px; height: 22px; }
-  .plate b { font-size: 12.5px; }
-  .plate small { display: none; }
-  .home-dock {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 6px);
-    gap: 4px;
-  }
-  .whistle { gap: 3px; font-size: 11px; }
-  .whistle .ring { width: 46px; height: 46px; }
-  .whistle svg { width: 22px; height: 22px; }
-  .home-ai-back { padding: 4px 12px; min-height: 28px; font-size: 11px; }
-  .home-hint { bottom: 112px; padding: 5px 10px; font-size: 11px; }
-  .home-player { width: 96px; height: 140px; }
-  .home-tag { font-size: 11.5px; padding: 3px 8px; }
-  .home-toast { top: 40px; padding: 5px 12px; font-size: 11.5px; }
-  .home-sheet { max-height: 92dvh; padding: 14px 16px 16px; }
-  .home-manual-card {
-    top: 38px !important;
-    left: calc(env(safe-area-inset-left, 0px) + 12px) !important;
-    right: auto !important;
-    width: auto !important;
-    height: auto !important;
-    padding: 4px 10px !important;
-    font-size: 11px !important;
-    white-space: nowrap;
-  }
+/* 手机横屏（短高度视口，如 844×390 / 740×360）：按 1280×720 电脑 UI 等比缩放各 UI 组件，
+   保持桌面排版比例且不影响 canvas 与球员投影热区坐标，同时锁住外层溢出防滚动条 */
+@media (orientation: landscape) and (max-height: 620px) {
   html, body, #menu.home-stage { overflow: hidden !important; height: 100dvh; max-height: 100dvh; }
-  #hud { top: 6px; padding: 4px 10px; font-size: 12px; }
-  #btnSettings { width: 34px; height: 34px; font-size: 16px; top: 8px; right: calc(env(safe-area-inset-right, 0px) + 10px); }
+  .home-chip,
+  .home-manual-card,
+  .home-side,
+  .home-dock,
+  .home-hint,
+  .home-toast,
+  .home-sheet,
+  #btnSettings,
+  #hud,
+  .panel:not(.home-stage) {
+    zoom: var(--ui-scale, 1);
+  }
 } /* 网页版解绑强制竖屏遮罩，利于宣传预览与开玩；APK 仍由 AndroidManifest 锁横屏 */
 }
 

@@ -638,10 +638,21 @@
       PPD.setupNet(false);
     }
   }
-  window.addEventListener('resize', () => { PPD.resize(); });
+  function updateUiScale() {
+    const w = window.innerWidth, h = window.innerHeight;
+    if (w > h && h <= 620) {
+      const s = Math.max(0.45, Math.min(w / 1280, h / 720, 1));
+      document.documentElement.style.setProperty('--ui-scale', s.toFixed(4));
+    } else {
+      document.documentElement.style.removeProperty('--ui-scale');
+    }
+  }
+  updateUiScale();
+  window.addEventListener('resize', () => { updateUiScale(); PPD.resize(); });
   window.addEventListener('orientationchange', () => {
+    updateUiScale();
     PPD.resize();
-    setTimeout(() => { PPD.resize(); }, 140);
+    setTimeout(() => { updateUiScale(); PPD.resize(); }, 140);
   });
   // 非强制横屏建议浮条关闭交互（本会话记住）
   const orientHint = document.getElementById('rotateMask');
