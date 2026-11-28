@@ -343,7 +343,11 @@
     if (m === 'low') cap = isTouch ? 400 / rw : Math.min(1920 / rw, 1080 / rh); // 低：手机 400p / 电脑 1080p
     else if (m === 'medium') cap = isTouch ? 750 / rw : 1920 / rh;               // 中：手机 750p / 电脑 1920p（高）
     else if (isTouch) cap = 2;                                                   // v2.4：手机端高画质 DPR 封顶 2（释放填充率，改善锁帧）
-    const dpr = cap > 0 ? Math.min(window.devicePixelRatio || 1, cap) : (window.devicePixelRatio || 1); // 桌面高画质仍不封顶
+    let dpr = cap > 0 ? Math.min(window.devicePixelRatio || 1, cap) : (window.devicePixelRatio || 1); // 桌面高画质仍不封顶
+    // 动态桌面 viewport 下限制手机端画布总像素 ≤ 1600×900，防止超大图导致掉帧或黑屏
+    if (isTouch && app.resizeW > 0 && app.resizeH > 0) {
+      dpr = Math.min(dpr, 1600 / app.resizeW, 900 / app.resizeH);
+    }
     app.dpr = dpr;
     canvas.width = Math.max(1, Math.round(app.resizeW * dpr));
     canvas.height = Math.max(1, Math.round(app.resizeH * dpr));

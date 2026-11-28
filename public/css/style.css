@@ -1825,7 +1825,7 @@ body[data-icon-style="alt"] .settings-btn svg { width: 20px; height: 20px; displ
 
 /* 手机横屏由 app/main.js 动态 viewport 按电脑基准（高 720px / 宽 ≥1280px）等比缩放整页，
    直接呈现 1:1 电脑版 UI 比例且自动防溢出与防字体膨胀 */
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body, body * { -webkit-text-size-adjust: none; text-size-adjust: none; max-height: 999999px; }
 @media (orientation: landscape) and (max-height: 760px) {
   html, body, #menu.home-stage { overflow: hidden !important; }
 } /* 网页版解绑强制竖屏遮罩，利于宣传预览与开玩；APK 仍由 AndroidManifest 锁横屏 */
