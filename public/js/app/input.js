@@ -140,10 +140,10 @@
     const joy = { active: false, id: -1, cx: 0, cy: 0, dx: 0, dy: 0, max: JOY_MAX };
     const apply = () => {
       const k = PPD.app[keyMap];
-      k.r = joy.dx > 0.25 ? 1 : 0;
-      k.l = joy.dx < -0.25 ? 1 : 0;
-      k.f = joy.dy < -0.25 ? 1 : 0; // 上=向前（朝网）
-      k.b = joy.dy > 0.25 ? 1 : 0;
+      k.r = joy.dx > 0.15 ? 1 : 0;
+      k.l = joy.dx < -0.15 ? 1 : 0;
+      k.f = joy.dy < -0.15 ? 1 : 0; // 上=向前（朝网）
+      k.b = joy.dy > 0.15 ? 1 : 0;
       syncKeys();
     };
     const move = (clientX, clientY) => {
@@ -173,10 +173,8 @@
       if (joy.active && joy.id === e.pointerId) return;
       joy.active = true; joy.id = e.pointerId;
       joy.max = joyTravel(base, knob);
-      // 竖屏：浮动摇杆，中心取触点（底座在热区内的按下处生成）；
-      // 横屏：底座固定可见，中心仍取底座自身中心（行为与原先完全一致）
-      const floating = !!(window.matchMedia
-        && window.matchMedia('(orientation: portrait) and (max-width: 520px)').matches);
+      // 手机端统一浮动摇杆：手指落在左下热区任意处即成圆心，起手零偏移、响应更跟手
+      const floating = !!(PPD.isTouch || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
       const ex = e.clientX, ey = e.clientY;
       let cx = ex, cy = ey;
       if (!floating || ex === undefined || ey === undefined) {
@@ -190,6 +188,7 @@
         base.style.top = cy + 'px';
         if (base.classList) base.classList.add('active');
       }
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (_) {}
       // 首帧位移按「按下点相对中心」计算（浮动摇杆为 0，横屏为底座中心→按下点）
       move(ex === undefined ? cx : ex, ey === undefined ? cy : ey);
       if (target && target.setPointerCapture) { try { target.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
