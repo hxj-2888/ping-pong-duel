@@ -638,21 +638,37 @@
       PPD.setupNet(false);
     }
   }
-  function updateUiScale() {
-    const w = window.innerWidth, h = window.innerHeight;
-    if (w > h && h <= 620) {
-      const s = Math.max(0.45, Math.min(w / 1280, h / 720, 1));
-      document.documentElement.style.setProperty('--ui-scale', s.toFixed(4));
-    } else {
-      document.documentElement.style.removeProperty('--ui-scale');
+  // 手机横屏直接通过动态 viewport 按电脑基准（高 720px / 宽 ≥1280px）等比缩放整页，
+  // 保持与电脑版 1:1 一致的 UI 比例与画布坐标；旋转回竖屏自动恢复 device-width 竖屏适配。
+  const vpMeta = document.querySelector('meta[name="viewport"]');
+  let appliedLandVp = false;
+  function syncViewport() {
+    if (!vpMeta) return;
+    const isPhone = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+                    Math.min(screen.width || 9999, screen.height || 9999) <= 640;
+    const isLand = window.matchMedia ? window.matchMedia('(orientation: landscape)').matches : (window.innerWidth > window.innerHeight);
+    if (isPhone && isLand) {
+      if (appliedLandVp) return;
+      const availW = window.innerWidth || Math.max(screen.width, screen.height);
+      const availH = window.innerHeight || Math.min(screen.width, screen.height);
+      if (availH < 680) {
+        const aspect = availW / Math.max(availH, 240);
+        const targetW = Math.max(1280, Math.round(720 * aspect));
+        const scale = +(availW / targetW).toFixed(4);
+        vpMeta.setAttribute('content', 'width=' + targetW + ', initial-scale=' + scale + ', maximum-scale=' + scale + ', user-scalable=no, viewport-fit=cover');
+        appliedLandVp = true;
+      }
+    } else if (appliedLandVp) {
+      vpMeta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+      appliedLandVp = false;
     }
   }
-  updateUiScale();
-  window.addEventListener('resize', () => { updateUiScale(); PPD.resize(); });
+  syncViewport();
+  window.addEventListener('resize', () => { PPD.resize(); });
   window.addEventListener('orientationchange', () => {
-    updateUiScale();
-    PPD.resize();
-    setTimeout(() => { updateUiScale(); PPD.resize(); }, 140);
+    if (vpMeta) vpMeta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+    appliedLandVp = false;
+    setTimeout(() => { syncViewport(); PPD.resize(); }, 180);
   });
   // 非强制横屏建议浮条关闭交互（本会话记住）
   const orientHint = document.getElementById('rotateMask');

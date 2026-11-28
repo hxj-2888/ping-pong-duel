@@ -1823,22 +1823,11 @@ body[data-icon-style="alt"] .settings-btn svg { width: 20px; height: 20px; displ
   .home-hint { bottom: calc(max(2.2vh, 14px) + 144px); font-size: 12px; padding: 7px 12px; }
 }
 
-/* 手机横屏（短高度视口，如 844×390 / 740×360）：按 1280×720 电脑 UI 等比缩放各 UI 组件，
-   保持桌面排版比例且不影响 canvas 与球员投影热区坐标，同时锁住外层溢出防滚动条 */
-@media (orientation: landscape) and (max-height: 620px) {
-  html, body, #menu.home-stage { overflow: hidden !important; height: 100dvh; max-height: 100dvh; }
-  .home-chip,
-  .home-manual-card,
-  .home-side,
-  .home-dock,
-  .home-hint,
-  .home-toast,
-  .home-sheet,
-  #btnSettings,
-  #hud,
-  .panel:not(.home-stage) {
-    zoom: var(--ui-scale, 1);
-  }
+/* 手机横屏由 app/main.js 动态 viewport 按电脑基准（高 720px / 宽 ≥1280px）等比缩放整页，
+   直接呈现 1:1 电脑版 UI 比例且自动防溢出与防字体膨胀 */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (orientation: landscape) and (max-height: 760px) {
+  html, body, #menu.home-stage { overflow: hidden !important; }
 } /* 网页版解绑强制竖屏遮罩，利于宣传预览与开玩；APK 仍由 AndroidManifest 锁横屏 */
 }
 
