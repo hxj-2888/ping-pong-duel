@@ -639,6 +639,24 @@
     }
   }
   window.addEventListener('resize', () => { PPD.resize(); });
+  window.addEventListener('orientationchange', () => {
+    PPD.resize();
+    setTimeout(() => { PPD.resize(); }, 140);
+  });
+  // 非强制横屏建议浮条关闭交互（本会话记住）
+  const orientHint = document.getElementById('rotateMask');
+  const orientClose = document.getElementById('rotateHintClose');
+  try {
+    if (orientHint && sessionStorage.getItem('ppd_orient_hint_off') === '1') {
+      orientHint.classList.add('dismissed');
+    }
+  } catch (_) {}
+  if (orientClose && orientHint) {
+    orientClose.addEventListener('click', () => {
+      orientHint.classList.add('dismissed');
+      try { sessionStorage.setItem('ppd_orient_hint_off', '1'); } catch (_) {}
+    });
+  }
   PPD.resize();
   PPD.startLoop();
   PPD.ui.hudP1.textContent = '玩家1';

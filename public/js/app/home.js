@@ -153,15 +153,7 @@
     PPD.GameAudio.ensure();
     PPD.GameAudio.ui();
     closeSheet();
-    // 移动端网页版：用户点击开始时顺势尝试全屏+横屏，不支持时静默放行
-    try {
-      const de = document.documentElement;
-      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && de && de.requestFullscreen && !document.fullscreenElement) {
-        Promise.resolve(de.requestFullscreen()).then(() => {
-          if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape');
-        }).catch(() => {});
-      }
-    } catch (e) {}
+    // 已解除横屏强制锁定：竖屏与横屏均可自由开玩，用户旋转手机时自动切换画布
     // 联机通道门：直达联机框（对局建立时由 startOnlineGame 播转场），不在此处套转场
     if (mode === 'online') { openNetDoor(); return; }
     // P2 拨开式转场：浮层退场 → 短黑屏 → 纸张从中缝拨开露出带观众的比赛画面

@@ -687,10 +687,10 @@
     <div id="replayStatus" class="replay-status"></div>
   </div>
 
-  <!-- 竖屏旋转遮罩（P1-b 横屏化）：手机竖屏持机时提示旋转；纯 CSS 媒体查询（粗指针+窄竖屏）控制显隐，桌面窄窗不受影响 -->
-  <div id="rotateMask" class="rotate-mask" aria-hidden="true">
-    <div class="rm-icon">📱</div>
-    <div class="rm-text">请旋转手机<br>横屏游玩</div>
+  <!-- 推荐横屏轻量浮条（非强制、不阻断操作、旋转手机至横屏自动隐藏、可手动关闭） -->
+  <div id="rotateMask" class="rotate-mask orient-hint" role="status" aria-live="polite">
+    <span class="rm-text">横屏视野更佳，旋转手机自动切换</span>
+    <button type="button" id="rotateHintClose" class="rm-close" aria-label="关闭横屏建议">×</button>
   </div>
 
   <!-- 拨开式转场（P2）：开局时短暂黑屏 → 两片黑幕像纸张从中缝向左右拨开，露出已坐满观众的比赛画面；

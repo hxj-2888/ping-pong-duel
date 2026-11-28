@@ -1766,20 +1766,62 @@ body[data-icon-style="alt"] .settings-btn svg { width: 20px; height: 20px; displ
  * 〔P1-b 横屏化〕竖屏旋转遮罩：手机竖屏（粗指针 + 窄竖屏）全屏提示旋转；
  * 桌面窄窗（细指针）不触发。APK 侧由 AndroidManifest sensorLandscape 锁横屏。
  * ============================================================ */
-.rotate-mask {
-  position: fixed; inset: 0; z-index: 200; display: none;
-  flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  background: #050a14; color: var(--text-1); text-align: center;
+.rotate-mask.orient-hint {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 12px 7px 14px;
+  border-radius: 999px;
+  background: rgba(6, 10, 18, 0.9);
+  border: 1px solid rgba(0, 229, 176, 0.45);
+  color: var(--primary-100);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  white-space: nowrap;
 }
-.rotate-mask .rm-icon { font-size: 44px; line-height: 1; animation: rm-tilt 1.8s ease-in-out infinite; }
-.rotate-mask .rm-text { font-size: 16px; font-weight: 700; line-height: 1.7; color: var(--text-2); letter-spacing: 1px; }
-@keyframes rm-tilt {
-  0%, 18% { transform: rotate(0deg); }
-  55%, 82% { transform: rotate(-90deg); }
-  100% { transform: rotate(-90deg); }
+.rotate-mask.orient-hint .rm-text {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--primary-100);
+  letter-spacing: 0.4px;
 }
-@media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
-  .rotate-mask { display: none; } /* 网页版解绑强制竖屏遮罩，利于宣传预览与开玩；APK 仍由 AndroidManifest 锁横屏 */
+.rotate-mask.orient-hint .rm-close {
+  background: none;
+  border: 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.rotate-mask.orient-hint .rm-close:hover { color: var(--text-1); }
+@media (orientation: portrait) and (max-width: 640px) and (pointer: coarse) {
+  .rotate-mask.orient-hint:not(.dismissed) { display: flex; }
+}
+@media (orientation: landscape) {
+  .rotate-mask.orient-hint { display: none !important; }
+}
+
+/* 手机竖屏主页舞台与两侧铭牌防重叠适配 */
+@media (orientation: portrait) and (max-width: 560px) {
+  .home-side { width: clamp(92px, 28vw, 132px); }
+  .home-side .plate { padding: 10px 10px; gap: 6px; }
+  .home-side .plate b { font-size: 13px; }
+  .home-chip { font-size: 11.5px; padding: 5px 10px; max-width: calc(100vw - 24px); }
+  .home-player { width: 92px; height: 164px; }
+  .whistle .ring { width: 60px; height: 60px; }
+  .whistle svg { width: 30px; height: 30px; }
+  .home-hint { bottom: calc(max(2.2vh, 14px) + 144px); font-size: 12px; padding: 7px 12px; }
+} /* 网页版解绑强制竖屏遮罩，利于宣传预览与开玩；APK 仍由 AndroidManifest 锁横屏 */
 }
 
 /* 手机端（竖屏临时压缩；全面横屏化与旋转遮罩在 P1 后续批次） */
